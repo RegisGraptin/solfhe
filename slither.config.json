@@ -1,0 +1,5 @@
+{
+  "detectors_to_run": "arbitrary-send-erc20,arbitrary-send-erc20-permit,arbitrary-send-eth,array-by-reference,boolean-cst,boolean-equal,constable-states,controlled-array-length,controlled-delegatecall,cyclomatic-complexity,delegatecall-loop,deprecated-standards,domain-separator-collision,erc20-indexed,erc20-interface,erc721-interface,events-access,events-maths,function-init-state,immutable-states,incorrect-shift,incorrect-unary,locked-ether,mapping-deletion,msg-value-loop,name-reused,pragma,reentrancy-eth,reentrancy-unlimited-gas,reused-constructor,rtlo,shadowing-abstract,shadowing-state,suicidal,tautology,tx-origin,unchecked-lowlevel,unchecked-send,unchecked-transfer,uninitialized-state,uninitialized-storage,unprotected-upgrade,unused-state,var-read-using-this,variable-scope,void-cst,weak-prng,write-after-write",
+  "filter_paths": "dependencies/,test/,script/",
+  "compile_force_framework": "foundry"
+}

@@ -5,30 +5,63 @@ on:
     branches:
       - master
   pull_request:
+    branches:
+      - master
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  build-and-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: "false"
 
-      - uses: foundry-rs/foundry-toolchain@82dee4ba654bd2146511f85f0d013af94670c4de # v1.4.0
+      - uses: foundry-rs/foundry-toolchain@908c540300062bd5a7e473851cdb4282204cee09 # v1.9.1
         with:
           version: stable
 
-      - name: Install dependencies
-        run: forge soldeer install --config-location foundry
+      # Dependencies are soldeer packages in `dependencies/`, resolved through the
+      # committed soldeer.lock. No node toolchain and no git submodules involved.
+      - name: Install soldeer dependencies
+        run: forge soldeer install
 
-      - name: Check formatting
-        run: forge fmt --check
+      - run: forge fmt --check
+      - run: forge build --sizes
+      - run: forge test -vvv
 
-      - name: Build
-        run: forge build --sizes
+  # Static analysis.
+  slither:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: "false"
 
-      - name: Test
-        run: forge test -vvv
+      - uses: foundry-rs/foundry-toolchain@908c540300062bd5a7e473851cdb4282204cee09 # v1.9.1
+        with:
+          version: stable
+
+      # slither-action compiles with forge but does not run soldeer, so the
+      # imports have to be resolved here first. `dependencies/` is part of the
+      # workspace the action mounts.
+      - name: Install soldeer dependencies
+        run: forge soldeer install
+
+      # The slither pin lives in requirements.txt so Dependabot (pip ecosystem)
+      # can propose bumps.
+      - name: Read pinned slither version
+        id: slither-pin
+        run: echo "version=$(sed -n 's/^slither-analyzer==//p' requirements.txt)" >> "$GITHUB_OUTPUT"
+
+      - uses: crytic/slither-action@b52cc1cbfee9ca3e8722dd5224299d16c9a6b80f # v0.4.2
+        with:
+          target: .
+          slither-config: slither.config.json
+          slither-version: ${{ steps.slither-pin.outputs.version }}

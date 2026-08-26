@@ -1,0 +1,6 @@
+# Single source of truth for the slither version used in CI.
+# Pinned so a slither release can't start failing PRs on its own; 
+# Dependabot (pip ecosystem) proposes bumps as PRs
+#
+# To run the same version locally: pip install -r requirements.txt
+slither-analyzer==0.11.6
