@@ -1,25 +1,13 @@
-# fhevm
-fhevmTemp
+# foundry
+out/
+cache/
+broadcast/
 
-# directories
-.coverage_artifacts
-.coverage_cache
-.coverage_contracts
-artifacts
-build
-cache
-coverage
-dist
-node_modules
-types
-deployments
-tmp
+# soldeer — dependencies are restored from soldeer.lock, which IS committed
+dependencies/
 
 # files
+.env
 *.env
 *.log
 .DS_Store
-.pnp.*
-coverage.json
-pnpm-lock.yaml
-yarn.lock

@@ -1,0 +1,36 @@
+[profile.default]
+src = "src"
+out = "out"
+test = "test"
+script = "script"
+libs = ["dependencies"]
+solc = "0.8.28"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 800
+
+[profile.default.fuzz]
+runs = 256
+
+[fmt]
+line_length = 120
+
+[dependencies]
+# Not on the soldeer registry, so pinned by git rev.
+forge-fhevm = { version = "3ee696f", git = "https://github.com/zama-ai/forge-fhevm.git", rev = "3ee696fba62a32314fde457de28cc29f1191c4cb" }
+forge-std = "1.16.2"
+"@encrypted-types" = "0.0.4"
+# Keep in lockstep with the host contracts forge-fhevm vendors (its Makefile pins
+# FHEVM_VERSION = v0.11.0). Do not bump to 0.13.x before forge-fhevm does.
+"@fhevm-solidity" = "0.11.1"
+"@openzeppelin-contracts" = "5.7.0"
+"@openzeppelin-contracts-upgradeable" = "5.7.0"
+
+[soldeer]
+# remappings.txt is hand-written and committed. Soldeer's generator only emits
+# version-qualified aliases (forge-fhevm-3ee696f/, @fhevm-solidity-0.11.1/), not
+# the canonical paths the libraries actually import (forge-fhevm/FhevmTest.sol,
+# @fhevm/solidity/lib/FHE.sol), and it merges rather than rewrites — so left on
+# it appends noise and strands stale entries after a version bump.
+# Bumping a dependency above means updating remappings.txt by hand.
+remappings_generate = false
