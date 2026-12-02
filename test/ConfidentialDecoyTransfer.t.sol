@@ -4,7 +4,18 @@ pragma solidity ^0.8.28;
 import {Vm} from "forge-std/Vm.sol";
 import {TestFhevm} from "@fhevm/forge/TestFhevm.sol";
 import {ICleartextACL, ACL_ADDRESS} from "@fhevm/forge/_host/ForgeFhevmDeploy.sol";
-import {euint8, euint64, externalEuint8, externalEuint64} from "encrypted-types/EncryptedTypes.sol";
+import {
+    euint8,
+    euint64,
+    externalEaddress,
+    externalEbool,
+    externalEuint8,
+    externalEuint16,
+    externalEuint32,
+    externalEuint64,
+    externalEuint128,
+    externalEuint256
+} from "encrypted-types/EncryptedTypes.sol";
 import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
 import {IERC7984} from "@openzeppelin/confidential-contracts/interfaces/IERC7984.sol";
 
@@ -21,6 +32,9 @@ contract ConfidentialDecoyTransferTest is TestFhevm {
     /// @dev `InputVerifier.InvalidSigner(address)`. The recovered address is not predictable, so
     /// tests on proof binding match the selector only.
     bytes4 internal constant INVALID_SIGNER = bytes4(keccak256("InvalidSigner(address)"));
+
+    /// @dev `FHEVMExecutor.InvalidType()`.
+    bytes4 internal constant INVALID_TYPE = bytes4(keccak256("InvalidType()"));
 
     /// @dev The ACL of the local FHEVM stack that {TestFhevm} deploys.
     ICleartextACL internal constant _acl = ICleartextACL(ACL_ADDRESS);
@@ -151,6 +165,17 @@ contract ConfidentialDecoyTransferTest is TestFhevm {
 
         vm.prank(alice);
         vm.expectPartialRevert(INVALID_SIGNER);
+        token.confidentialTransferAndCall(
+            address(decoy), amount, amountProof, abi.encode(recipients, index, indexProof)
+        );
+    }
+
+    /// @dev Sends alice's transfer with `index` and `indexProof` as the encrypted index, expecting `expectedRevert`.
+    function _expectIndexRejected(bytes32 index, bytes memory indexProof, bytes4 expectedRevert) internal {
+        (externalEuint64 amount, bytes memory amountProof) = encryptUint64(SEND, address(token), alice);
+
+        vm.prank(alice);
+        vm.expectPartialRevert(expectedRevert);
         token.confidentialTransferAndCall(
             address(decoy), amount, amountProof, abi.encode(recipients, index, indexProof)
         );
@@ -572,5 +597,39 @@ contract ConfidentialDecoyTransferTest is TestFhevm {
     /// @dev A proof produced for someone else cannot be replayed by the sender.
     function test_revertsOnIndexProofBoundToAnotherUser() public {
         _sendWithMisboundProof(makeAddr("someone-else"), address(decoy));
+    }
+
+    /**
+     * @dev The index must be an encrypted `uint8`. An input of any other encrypted type must be
+     * rejected, even with a valid proof bound to the holder and the decoy instance: nothing else
+     * checks the type of a handle, and it would be compared with the positions as if it were an
+     * index.
+     */
+    function test_revertsOnIndexOfAnotherType() public {
+        (externalEbool eBool, bytes memory boolProof) = encryptBool(true, address(decoy), alice);
+        _expectIndexRejected(externalEbool.unwrap(eBool), boolProof, INVALID_TYPE);
+
+        (externalEuint16 eUint16, bytes memory uint16Proof) = encryptUint16(1, address(decoy), alice);
+        _expectIndexRejected(externalEuint16.unwrap(eUint16), uint16Proof, INVALID_TYPE);
+
+        (externalEuint32 eUint32, bytes memory uint32Proof) = encryptUint32(1, address(decoy), alice);
+        _expectIndexRejected(externalEuint32.unwrap(eUint32), uint32Proof, INVALID_TYPE);
+
+        (externalEuint64 eUint64, bytes memory uint64Proof) = encryptUint64(1, address(decoy), alice);
+        _expectIndexRejected(externalEuint64.unwrap(eUint64), uint64Proof, INVALID_TYPE);
+
+        (externalEuint128 eUint128, bytes memory uint128Proof) = encryptUint128(1, address(decoy), alice);
+        _expectIndexRejected(externalEuint128.unwrap(eUint128), uint128Proof, INVALID_TYPE);
+
+        (externalEuint256 eUint256, bytes memory uint256Proof) = encryptUint256(1, address(decoy), alice);
+        _expectIndexRejected(externalEuint256.unwrap(eUint256), uint256Proof, INVALID_TYPE);
+
+        (externalEaddress eAddress, bytes memory addressProof) = encryptAddress(recipients[1], address(decoy), alice);
+        _expectIndexRejected(externalEaddress.unwrap(eAddress), addressProof, INVALID_TYPE);
+
+        for (uint256 i = 0; i < recipients.length; ++i) {
+            assertEq(_balance(recipients[i]), 0, "nothing must be delivered");
+        }
+        assertEq(_balance(alice), MINT, "sender keeps the whole balance");
     }
 }
