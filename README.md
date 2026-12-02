@@ -13,6 +13,9 @@ Confidential transfers that also hide the recipient, for [ERC-7984](https://eips
   get an encrypted zero.
 - [`ConfidentialDecoyTransferFactory`](src/token/ConfidentialDecoyTransferFactory.sol): deploys one
   `ConfidentialDecoyTransfer` per token.
+- [`ConfidentialNotePool`](src/token/ConfidentialNotePool.sol): the pull version. A sender deposits a note for an
+  encrypted recipient; anyone can claim over a set of notes for an account, which is paid only the ones addressed
+  to it.
 - [`FheHandle`](src/libraries/FheHandle.sol): reads the type embedded in a ciphertext handle, to check handles that
   do not come with an input proof.
 
