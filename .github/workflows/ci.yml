@@ -33,7 +33,7 @@ jobs:
         run: forge soldeer install
 
       - run: forge fmt --check
-      - run: forge build --sizes
+      - run: forge build --sizes src
       - run: forge test -vvv
 
   # Static analysis.
