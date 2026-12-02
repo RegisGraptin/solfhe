@@ -144,7 +144,7 @@ contract ConfidentialDecoyTransfer is IConfidentialDecoyTransfer, ZamaEthereumCo
             eTransferred[i] = token.confidentialTransfer(recipients[i], eAmountToSend);
         }
 
-        // Total actually delivered. 
+        // Total actually delivered.
         eDistributed = FHE.sum(eTransferred);
     }
 
